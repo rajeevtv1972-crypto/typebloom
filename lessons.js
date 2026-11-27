@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  const STORAGE_KEY = "typebloom-progress-v2";
+  const store = window.TypeBloomProgress;
   const $ = (id) => document.getElementById(id);
   const lessons = [
     { title:"Find the home row", short:"A S D F · J K L ;", description:"The home row is the starting point for touch typing. Let your index fingers rest on F and J, where most keyboards have small raised markers.", instruction:"Left hand: A, S, D, F. Right hand: J, K, L, ;. Keep your fingers curved and your shoulders relaxed.", text:"asdf jkl; asdf jkl; fj dk sl a; jf kd ls" },
@@ -18,17 +18,18 @@
   const feedback = $("lessonFeedback"), progress = $("lessonProgress");
   let active = 0, finished = false;
 
-  function loadData() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
-    catch (error) { return {}; }
-  }
-  function saveCompletion(index) {
-    const data = loadData();
-    if (!Array.isArray(data.touchLessons)) data.touchLessons = [];
+  async function saveCompletion(index) {
     const id = String(index + 1);
-    if (!data.touchLessons.includes(id)) data.touchLessons.push(id);
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
-    catch (error) { feedback.textContent = "Lesson complete, but this browser could not save your progress."; }
+    try {
+      const result = await store.update(data => {
+        if (!Array.isArray(data.touchLessons)) data.touchLessons = [];
+        if (!data.touchLessons.includes(id)) data.touchLessons.push(id);
+        return data;
+      });
+      if (!result.written) throw new Error("Storage unavailable");
+    } catch {
+      if (active === index && finished) feedback.textContent = "Lesson complete, but this browser could not save your progress.";
+    }
     renderList();
   }
   const fingerFor = {
@@ -65,7 +66,8 @@
     host.append(spaceKey);
   }
   function renderList() {
-    const completed = Array.isArray(loadData().touchLessons) ? loadData().touchLessons : [];
+    const data = store.read();
+    const completed = Array.isArray(data.touchLessons) ? data.touchLessons : [];
     list.replaceChildren();
     lessons.forEach((lesson, index) => {
       const button = document.createElement("button");
@@ -124,5 +126,6 @@
   input.addEventListener("input", updateMetrics);
   $("lessonReset").addEventListener("click", () => { loadLesson(active); input.focus(); });
   $("lessonNext").addEventListener("click", () => { loadLesson(active === lessons.length - 1 ? 0 : active + 1); input.focus(); });
+  window.addEventListener("storage", event => { if (event.key === store.key || event.key === null) renderList(); });
   loadLesson(0);
 })();

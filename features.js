@@ -6,7 +6,7 @@ const defaults={dailyMinutes:10,targetWpm:40,targetAccuracy:95};
 const dateKey=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 const sessionData=()=>Array.isArray(app.getData().sessions)?app.getData().sessions.filter(s=>s&&Number.isFinite(Number(s.at))):[];
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,Number(v)||min));
-function goals(){const d=app.getData();if(!d.goals||typeof d.goals!=="object")d.goals={...defaults};d.goals={dailyMinutes:clamp(d.goals.dailyMinutes,1,180),targetWpm:clamp(d.goals.targetWpm,1,250),targetAccuracy:clamp(d.goals.targetAccuracy,50,100)};return d.goals;}
+function goals(){const g=app.getData().goals||defaults;return {dailyMinutes:clamp(g.dailyMinutes??defaults.dailyMinutes,1,180),targetWpm:clamp(g.targetWpm??defaults.targetWpm,1,250),targetAccuracy:clamp(g.targetAccuracy??defaults.targetAccuracy,50,100)};}
 function meter(id,pct){const el=$(id);if(!el)return;const v=clamp(pct,0,100);el.setAttribute("aria-valuenow",String(Math.round(v)));const fill=el.querySelector("span");if(fill)fill.style.width=v+"%";}
 function renderGoals(){
  const g=goals(),all=sessionData(),now=new Date(),today=dateKey(now),start=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6).getTime();
@@ -21,12 +21,11 @@ function renderGoals(){
  $("goalAccuracyValue").textContent=accuracy==null?"—":accuracy.toFixed(1)+"%";$("goalAccuracyMeta").textContent="Target: "+g.targetAccuracy+"%";
  $("goalWeekSummary").textContent=met+" of 7 days reached the daily practice target. Weekly totals include all recorded sessions.";
  meter("goalTodayMeter",todaySecs/(g.dailyMinutes*60)*100);meter("goalWeekMeter",weekSecs/(g.dailyMinutes*420)*100);
- app.persist();
 }
-$("goalSettingsForm")?.addEventListener("submit",e=>{
+$("goalSettingsForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const daily=Number($("goalDailyMinutes").value),wpm=Number($("goalTargetWpm").value),acc=Number($("goalTargetAccuracy").value);
  if(!Number.isInteger(daily)||daily<1||daily>180||!Number.isInteger(wpm)||wpm<1||wpm>250||!Number.isInteger(acc)||acc<50||acc>100){$("goalSaveStatus").textContent="Use 1–180 minutes, 1–250 WPM, and 50–100% accuracy.";return;}
- app.getData().goals={dailyMinutes:daily,targetWpm:wpm,targetAccuracy:acc};app.persist();$("goalSaveStatus").textContent="Goals saved on this browser.";renderGoals();
+ const result=await app.setGoals({dailyMinutes:daily,targetWpm:wpm,targetAccuracy:acc});$("goalSaveStatus").textContent=result.written?"Goals saved on this browser.":"This browser could not save the goals.";renderGoals();
 });
 $("startCustomButton")?.addEventListener("click",()=>{
  const text=$("customTextSource").value.trim(),status=$("customTextStatus");
@@ -36,7 +35,7 @@ $("startCustomButton")?.addEventListener("click",()=>{
  status.textContent=ok?"Custom practice is ready. The passage is not saved in session history.":"The passage could not be started.";
 });
 $("exportProgressButton")?.addEventListener("click",()=>{
- try{const backup={app:"TypeBloom",formatVersion:1,exportedAt:new Date().toISOString(),storageKey:KEY,data:JSON.parse(JSON.stringify(app.getData()))};
+ try{const backup={app:"TypeBloom",formatVersion:1,exportedAt:new Date().toISOString(),storageKey:KEY,data:JSON.parse(JSON.stringify(app.refreshSaved()))};
  const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
  a.href=url;a.download="typebloom-progress-backup-"+dateKey(new Date())+".json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  $("backupStatus").textContent="Backup downloaded. Store the JSON file somewhere private and safe.";
@@ -50,7 +49,9 @@ $("progressBackupFile")?.addEventListener("change",async e=>{
   const parsed=JSON.parse(await file.text()),d=parsed?.app==="TypeBloom"&&parsed.formatVersion===1?parsed.data:null;
   if(!d||typeof d!=="object"||Array.isArray(d)||!d.completed||typeof d.completed!=="object"||!d.best||typeof d.best!=="object"||!Array.isArray(d.sessions)||!d.dailyHistory||typeof d.dailyHistory!=="object")throw new Error("This is not a valid TypeBloom backup.");
   if(!confirm("Import this backup? It will replace the progress currently saved in this browser. Download the current backup first if you want to keep it.")){$("backupStatus").textContent="Import cancelled. Current progress is unchanged.";return;}
-  localStorage.setItem(KEY,JSON.stringify(d));$("backupStatus").textContent="Backup imported. Reloading…";location.reload();
+  const result=await window.TypeBloomProgress.update(()=>d);
+  if(!result.written)throw new Error("This browser could not save the backup. Existing progress is unchanged.");
+  $("backupStatus").textContent="Backup imported. Reloading…";location.reload();
  }catch(err){$("backupStatus").textContent=err.message||"Could not read this backup. Existing progress is unchanged.";}
  finally{e.target.value="";}
 });
@@ -77,6 +78,6 @@ $("targetedDrillButton")?.addEventListener("click",()=>{
 });
 $("progressButton")?.addEventListener("click",()=>{renderGoals();renderHeatmap();});
 window.addEventListener("typebloom:session-recorded",()=>{renderGoals();renderHeatmap();});
-window.addEventListener("storage",()=>{renderGoals();renderHeatmap();});
+window.addEventListener("typebloom:progress-updated",()=>{renderGoals();renderHeatmap();});
 renderGoals();renderHeatmap();
 })();

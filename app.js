@@ -254,7 +254,6 @@ function recordDailyResult(stats) {
     if (dailyDateObject(keyName) < cutoff) delete history[keyName];
   });
   saved.dailyHistory = history;
-  save();
   return successful;
 }
 function renderDailySummary() {
@@ -413,8 +412,9 @@ if (refs.themeToggle) {
 }
 setTheme(getInitialTheme());
 
-const storageKey = "typebloom-progress-v2";
+const progressStore = window.TypeBloomProgress;
 let saved = loadSaved();
+let attemptVersion = 0, finishPending = false;
 let state = {
   kind: "practice", mode: saved.lastMode || "beginner", level: saved.lastLevel || 1,
   testType: "speed", duration: 2, promptIndex: 0, startedAt: null, elapsed: 0,
@@ -422,18 +422,47 @@ let state = {
   dailyChallenge: null, weakText: "", customText: "", customLabel: "Custom text"
 };
 
-function loadSaved() {
-  try { return JSON.parse(localStorage.getItem(storageKey)) || { completed: {}, best: {}, lastMode: "beginner", lastLevel: 1, dailyHistory: {} }; }
-  catch { return { completed: {}, best: {}, lastMode: "beginner", lastLevel: 1, dailyHistory: {} }; }
+function normalizeSaved(data) {
+  const object = value => value && typeof value === "object" && !Array.isArray(value);
+  if (!object(data.completed)) data.completed = {};
+  if (!object(data.best)) data.best = {};
+  if (!object(data.dailyHistory)) data.dailyHistory = {};
+  if (!Array.isArray(data.sessions)) data.sessions = [];
+  if (!Object.hasOwn(levels, data.lastMode)) data.lastMode = "beginner";
+  if (!Number.isInteger(data.lastLevel)) data.lastLevel = 1;
+  return data;
 }
-function save() {
-  saved.lastMode = state.mode; saved.lastLevel = state.level;
-  try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch (error) {}
+function loadSaved() { return normalizeSaved(progressStore.read()); }
+function refreshSaved() { saved = normalizeSaved(progressStore.read(saved)); return saved; }
+async function mutateSaved(change) {
+  try {
+    return await progressStore.update(latest => {
+      saved = normalizeSaved(latest);
+      if (change(saved) === false) return null;
+      return saved;
+    });
+  } catch {
+    return { written: false };
+  }
 }
-if (!saved.completed || typeof saved.completed !== "object") saved.completed = {};
-if (!saved.best || typeof saved.best !== "object") saved.best = {};
-if (!saved.dailyHistory || typeof saved.dailyHistory !== "object") saved.dailyHistory = {};
-if (!Array.isArray(saved.sessions)) saved.sessions = [];
+function finishWithSaved(finish) {
+  if (state.finished || finishPending) return;
+  const version = attemptVersion;
+  finishPending = true;
+  stopTimer();
+  refs.input.disabled = true;
+  void mutateSaved(() => {
+    if (attemptVersion !== version) return false;
+    finish();
+  }).then(result => {
+    if (attemptVersion !== version) return;
+    finishPending = false;
+    if (!result.written) {
+      if (!state.finished) refs.input.disabled = false;
+      refs.inputHelp.textContent = "This browser could not save the result. Your earlier saved progress is unchanged.";
+    }
+  });
+}
 
 function completedLevelCount() {
   return Object.keys(saved.completed).filter(keyName => /^(beginner|intermediate|advanced)-\d+$/.test(keyName)).length;
@@ -912,6 +941,7 @@ function setBest() {
 }
 function stopTimer() { clearInterval(state.timer); state.timer = null; }
 function cleanChallenge() {
+  attemptVersion += 1; finishPending = false;
   stopTimer(); state.startedAt = null; state.elapsed = 0; state.finished = false; state.totalTyped = 0; state.totalCorrect = 0; state.totalErrors = 0; state.errorMap = {}; state.lineStarts = [0]; state.lineHeight = 0;
   refs.input.value = ""; refs.input.disabled = false; refs.input.placeholder = "Click here and begin typing...";
   refs.celebration.hidden = true; refs.next.disabled = false; if (refs.errorAnalysis) refs.errorAnalysis.hidden = true;
@@ -929,7 +959,7 @@ function renderDaily() {
   refs.tip.textContent = challenge.difficulty === "beginner" ? "Keep it calm and accurate." : challenge.difficulty === "intermediate" ? "Find a steady rhythm." : "Stay precise under pressure.";
   refs.inputHelp.textContent = "Today's passage changes at midnight. You have 60 seconds and need 95%+ accuracy to complete the challenge.";
   refs.primaryName.textContent = "Speed"; refs.timeName.textContent = "Time left";
-  renderPrompt(true); refreshStats(); setBest(); updateNav(); save();
+  renderPrompt(true); refreshStats(); setBest(); updateNav();
   renderDailySummary();
 }
 function selectDaily() {
@@ -946,7 +976,7 @@ function renderWeakPractice() {
   refs.tip.textContent = "Slow down and notice the tricky keys.";
   refs.inputHelp.textContent = "This short workout is generated from your most common mistakes. Accuracy first, speed second.";
   refs.primaryName.textContent = "Speed"; refs.timeName.textContent = "Time";
-  renderPrompt(true); refreshStats(); setBest(); updateNav(); save();
+  renderPrompt(true); refreshStats(); setBest(); updateNav();
 }
 
 function renderPractice() {
@@ -958,7 +988,7 @@ function renderPractice() {
   refs.tip.textContent = modeInfo[state.mode].tips[(state.level - 1) % modeInfo[state.mode].tips.length];
   refs.inputHelp.textContent = "A " + wordGoal + "-word challenge. Keep it smooth, one phrase at a time.";
   refs.primaryName.textContent = "Speed"; refs.timeName.textContent = "Time";
-  renderPrompt(true); refreshStats(); setBest(); updateNav(); save();
+  renderPrompt(true); refreshStats(); setBest(); updateNav();
 }
 function renderTimed() {
   cleanChallenge(); state.promptIndex = 0;
@@ -971,9 +1001,11 @@ function renderTimed() {
   refs.primaryName.textContent = cpm ? "Characters" : "Speed"; refs.timeName.textContent = "Time left";
   renderPrompt(true); refreshStats(); setBest(); updateNav();
 }
-function selectPractice(mode, level) {
+function selectPractice(mode, level, remember = true) {
+  refreshSaved();
   if (!isLevelUnlocked(mode, level)) return;
   state.kind = "practice"; state.mode = mode; state.level = level; renderPractice();
+  if (remember) void mutateSaved(data => { data.lastMode = mode; data.lastLevel = level; });
   requestAnimationFrame(() => refs.input.focus());
 }
 function selectTimed(type, duration) {
@@ -1009,8 +1041,8 @@ function startTimer() {
     else refreshStats();
   }, 200);
 }
-function completePractice() {
-  if (state.finished) return;
+function completePractice() { finishWithSaved(completePracticeResult); }
+function completePracticeResult() {
   const baseline = getSessionSummary();
   const isWeak = state.kind === "weak";
   collectCurrentErrors();
@@ -1038,11 +1070,11 @@ function completePractice() {
 
   recordSession(stats, {kind: isWeak ? "weak" : "practice", label: isWeak ? "Weak-key workout" : modeInfo[state.mode].label + " · Level " + state.level});
   showResultDetails(stats, baseline, {label: isWeak ? "Weak-key workout" : modeInfo[state.mode].label + " · Level " + state.level}, isBest, stats.wpm, "WPM");
-  refs.celebration.hidden = false; refreshStats(); setBest(); renderErrorAnalysis(); updateNav(); save();
+  refs.celebration.hidden = false; refreshStats(); setBest(); renderErrorAnalysis(); updateNav();
   requestAnimationFrame(() => refs.next.focus());
 }
-function finishDaily() {
-  if (state.finished) return;
+function finishDaily() { finishWithSaved(finishDailyResult); }
+function finishDailyResult() {
   const baseline = getSessionSummary();
   const previousDailyBest = getDailyStats().bestWpm;
   collectCurrentErrors();
@@ -1059,11 +1091,11 @@ function finishDaily() {
   refs.next.textContent = successful ? "Try again →" : "Try again →";
   recordSession(stats, {kind: "daily", label: "Daily Challenge"});
   showResultDetails(stats, baseline, {label: "Daily Challenge"}, stats.wpm > previousDailyBest, stats.wpm, "WPM");
-  refs.celebration.hidden = false; refreshStats(); setBest(); renderErrorAnalysis(); renderDailySummary(); save();
+  refs.celebration.hidden = false; refreshStats(); setBest(); renderErrorAnalysis(); renderDailySummary();
   requestAnimationFrame(() => refs.next.focus());
 }
-function finishTimed() {
-  if (state.finished) return;
+function finishTimed() { finishWithSaved(finishTimedResult); }
+function finishTimedResult() {
   const baseline = getSessionSummary();
   collectCurrentErrors();
   state.finished = true; state.elapsed = state.duration * 60; stopTimer(); refs.input.disabled = true;
@@ -1078,7 +1110,7 @@ function finishTimed() {
   const resultLabel = isCustom ? state.customLabel : state.duration + "-minute " + (isCpm ? "CPM test" : "speed test");
   recordSession(stats, {kind: isCustom ? "custom" : state.testType, label: resultLabel});
   showResultDetails(stats, baseline, {label: resultLabel}, isBest, value, unit);
-  refs.celebration.hidden = false; refreshStats(); setBest(); renderErrorAnalysis(); save();
+  refs.celebration.hidden = false; refreshStats(); setBest(); renderErrorAnalysis();
   requestAnimationFrame(() => refs.next.focus());
 }
 function nextPrompt() {
@@ -1089,7 +1121,7 @@ function nextPrompt() {
   state.promptIndex += 1; refs.input.value = ""; renderPrompt(true); refreshStats();
 }
 function onTyping() {
-  if (state.finished) return;
+  if (state.finished || finishPending) return;
   if (refs.input.value.length && !state.startedAt) startTimer();
   if (state.kind !== "practice" && state.kind !== "weak" && state.startedAt && statValues().elapsed >= state.duration * 60) { if (state.kind === "daily") finishDaily(); else finishTimed(); return; }
   renderPrompt(); refreshStats();
@@ -1155,6 +1187,7 @@ refs.input.addEventListener("keydown", event => {
 refs.reset.addEventListener("click", reset); refs.next.addEventListener("click", next);
 let activeProgressRange = 7;
 if (refs.progressButton && refs.progressDialog) refs.progressButton.addEventListener("click", () => {
+  refreshSaved();
   renderProgressDashboard(activeProgressRange);
   if (typeof refs.progressDialog.showModal === "function") refs.progressDialog.showModal();
   else refs.progressDialog.setAttribute("open", "");
@@ -1179,6 +1212,18 @@ if (refs.infoDialog) refs.infoDialog.addEventListener("cancel", closeInfoPanel);
 window.addEventListener("resize", () => { if (!state.finished) renderPrompt(true); });
 const savedLevel = Math.min(20, Math.max(1, state.level));
 if (new URLSearchParams(window.location.search).get("daily") === "1") selectDaily();
-else selectPractice(state.mode, isLevelUnlocked(state.mode, savedLevel) ? savedLevel : 1);
+else selectPractice(state.mode, isLevelUnlocked(state.mode, savedLevel) ? savedLevel : 1, false);
 if (refs.copyrightYear) refs.copyrightYear.textContent = String(new Date().getFullYear());
-window.TypeBloomApp = { getData: () => saved, persist: () => save(), startCustom: (text, duration, label) => selectCustom(text, duration, label) };
+window.addEventListener("storage", event => {
+  if (event.key !== progressStore.key && event.key !== null) return;
+  refreshSaved();
+  updateNav();
+  setBest();
+  if (refs.progressDialog?.open) renderProgressDashboard(activeProgressRange);
+  window.dispatchEvent(new Event("typebloom:progress-updated"));
+});
+window.TypeBloomApp = {
+  getData: () => saved, refreshSaved,
+  setGoals: goals => mutateSaved(data => { data.goals = goals; }),
+  startCustom: (text, duration, label) => selectCustom(text, duration, label)
+};
