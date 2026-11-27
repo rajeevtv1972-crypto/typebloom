@@ -28,9 +28,9 @@ $("goalSettingsForm")?.addEventListener("submit",async e=>{
  const result=await app.setGoals({dailyMinutes:daily,targetWpm:wpm,targetAccuracy:acc});$("goalSaveStatus").textContent=result.written?"Goals saved on this browser.":"This browser could not save the goals.";renderGoals();
 });
 $("startCustomButton")?.addEventListener("click",()=>{
- const text=$("customTextSource").value.trim(),status=$("customTextStatus");
- if(text.length<20){status.textContent="Add at least 20 characters to create a useful practice passage.";$("customTextSource").focus();return;}
- if(text.length>4000){status.textContent="Keep your passage below 4,000 characters.";return;}
+ const text=$("customTextSource").value.trim(),status=$("customTextStatus"),length=app.characterCount(text);
+ if(length<20){status.textContent="Add at least 20 characters to create a useful practice passage.";$("customTextSource").focus();return;}
+ if(length>4000){status.textContent="Keep your passage to 4,000 characters or fewer.";return;}
  const ok=app.startCustom(text,$("customDuration").value,"Custom text");
  status.textContent=ok?"Custom practice is ready. The passage is not saved in session history.":"The passage could not be started.";
 });

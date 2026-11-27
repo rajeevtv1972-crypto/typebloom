@@ -290,8 +290,8 @@ function mistakeLabel(expected, actual) {
 }
 function collectCurrentErrors() {
   const target = currentText();
-  const typed = Array.from(refs.input.value);
-  const goal = Array.from(target);
+  const typed = typingCharacters(refs.input.value);
+  const goal = typingCharacters(target);
   const limit = Math.max(typed.length, goal.length);
   for (let index = 0; index < limit; index += 1) {
     if (typed[index] === goal[index]) continue;
@@ -804,15 +804,21 @@ function formatTime(seconds) {
   const secs = Math.floor(Math.max(0, seconds) % 60).toString().padStart(2, "0");
   return mins + ":" + secs;
 }
-function typedCorrect(text, target) {
+const typingSegmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+function typingCharacters(value) {
+  if (/^[\x00-\x7F]*$/.test(value)) return value.split("");
+  const normalized = value.normalize("NFC");
+  return typingSegmenter ? Array.from(typingSegmenter.segment(normalized), part => part.segment) : Array.from(normalized);
+}
+function typedCorrect(typed, target) {
   let correct = 0;
-  Array.from(text).forEach((letter, index) => { if (letter === target[index]) correct += 1; });
+  typed.forEach((letter, index) => { if (letter === target[index]) correct += 1; });
   return correct;
 }
 function statValues() {
-  const target = currentText();
-  const liveTyped = refs.input.value.length;
-  const liveCorrect = typedCorrect(refs.input.value, target);
+  const typedNow = typingCharacters(refs.input.value);
+  const liveTyped = typedNow.length;
+  const liveCorrect = typedCorrect(typedNow, typingCharacters(currentText()));
   const elapsed = state.finished ? state.elapsed : state.startedAt ? (Date.now() - state.startedAt) / 1000 : 0;
   const typed = state.totalTyped + liveTyped;
   const correct = state.totalCorrect + liveCorrect;
@@ -829,7 +835,7 @@ function promptLineFor(characterIndex) {
   return line;
 }
 function updatePromptViewport() {
-  const cursor = Math.max(0, Math.min(refs.input.value.length, currentText().length - 1));
+  const cursor = Math.max(0, Math.min(typingCharacters(refs.input.value).length, typingCharacters(currentText()).length - 1));
   const offset = promptLineFor(cursor) * state.lineHeight;
   refs.prompt.style.transform = "translateY(-" + offset + "px)";
 }
@@ -846,10 +852,10 @@ function measurePromptLines() {
   updatePromptViewport();
 }
 function renderPrompt(measureLines) {
-  const target = currentText();
-  const typed = refs.input.value;
+  const target = typingCharacters(currentText());
+  const typed = typingCharacters(refs.input.value);
   const fragment = document.createDocumentFragment();
-  Array.from(target).forEach((letter, index) => {
+  target.forEach((letter, index) => {
     const span = document.createElement("span"); span.textContent = letter;
     if (index < typed.length) span.className = typed[index] === letter ? "correct" : "incorrect";
     else if (index === typed.length && !state.finished) span.className = "current";
@@ -869,7 +875,7 @@ function refreshStats() {
   refs.primary.innerHTML = value + " <small>" + unit + "</small>";
   refs.accuracy.innerHTML = stats.accuracy + "<small>%</small>";
   if (state.kind === "practice" || state.kind === "weak") {
-    const progress = Math.min(100, Math.round((refs.input.value.length / currentText().length) * 100));
+    const progress = Math.min(100, Math.round((typingCharacters(refs.input.value).length / typingCharacters(currentText()).length) * 100));
     refs.time.textContent = formatTime(stats.elapsed);
     refs.progressFill.style.width = progress + "%";
     refs.progressTrack.setAttribute("aria-valuenow", String(progress));
@@ -1013,8 +1019,9 @@ function selectTimed(type, duration) {
   requestAnimationFrame(() => refs.input.focus());
 }
 function selectCustom(text, duration = 2, label = "Custom text") {
-  const content = String(text || "").replace(/\r\n?/g, "\n").trim().slice(0, 4000);
-  if (content.length < 20) return false;
+  const parts = typingCharacters(String(text || "").replace(/\r\n?/g, "\n").trim());
+  if (parts.length < 20 || parts.length > 4000) return false;
+  const content = parts.join("");
   state.kind = "custom";
   state.testType = "speed";
   state.duration = Math.min(15, Math.max(2, Number(duration) || 2));
@@ -1046,7 +1053,7 @@ function completePracticeResult() {
   const baseline = getSessionSummary();
   const isWeak = state.kind === "weak";
   collectCurrentErrors();
-  state.finished = true; state.elapsed = Math.max(1, (Date.now() - state.startedAt) / 1000, refs.input.value.length / 15); stopTimer(); refs.input.disabled = true;
+  state.finished = true; state.elapsed = Math.max(1, (Date.now() - state.startedAt) / 1000, typingCharacters(refs.input.value).length / 15); stopTimer(); refs.input.disabled = true;
   const stats = statValues();
   const old = isWeak ? null : saved.best[key()];
   const score = { value: stats.wpm, accuracy: stats.accuracy };
@@ -1078,7 +1085,7 @@ function finishDailyResult() {
   const baseline = getSessionSummary();
   const previousDailyBest = getDailyStats().bestWpm;
   collectCurrentErrors();
-  state.finished = true; state.elapsed = Math.max(1, Math.min(60, Math.max((Date.now() - state.startedAt) / 1000, refs.input.value.length / 15))); stopTimer(); refs.input.disabled = true;
+  state.finished = true; state.elapsed = Math.max(1, Math.min(60, Math.max((Date.now() - state.startedAt) / 1000, typingCharacters(refs.input.value).length / 15))); stopTimer(); refs.input.disabled = true;
   const stats = statValues();
   const successful = recordDailyResult(stats);
   const globalStats = getDailyStats();
@@ -1114,20 +1121,21 @@ function finishTimedResult() {
   requestAnimationFrame(() => refs.next.focus());
 }
 function nextPrompt() {
-  const target = currentText();
+  const typed = typingCharacters(refs.input.value);
   collectCurrentErrors();
-  state.totalTyped += refs.input.value.length;
-  state.totalCorrect += typedCorrect(refs.input.value, target);
+  state.totalTyped += typed.length;
+  state.totalCorrect += typedCorrect(typed, typingCharacters(currentText()));
   state.promptIndex += 1; refs.input.value = ""; renderPrompt(true); refreshStats();
 }
-function onTyping() {
-  if (state.finished || finishPending) return;
+function onTyping(event) {
+  if (event?.isComposing || state.finished || finishPending) return;
   if (refs.input.value.length && !state.startedAt) startTimer();
   if (state.kind !== "practice" && state.kind !== "weak" && state.startedAt && statValues().elapsed >= state.duration * 60) { if (state.kind === "daily") finishDaily(); else finishTimed(); return; }
   renderPrompt(); refreshStats();
-  if ((state.kind === "practice" || state.kind === "weak") && refs.input.value.length >= currentText().length) completePractice();
-  if (state.kind === "daily" && refs.input.value.length >= currentText().length) finishDaily();
-  else if (state.kind !== "practice" && state.kind !== "daily" && state.kind !== "weak" && refs.input.value.length >= currentText().length) nextPrompt();
+  const reachedEnd = typingCharacters(refs.input.value).length >= typingCharacters(currentText()).length;
+  if ((state.kind === "practice" || state.kind === "weak") && reachedEnd) completePractice();
+  if (state.kind === "daily" && reachedEnd) finishDaily();
+  else if (state.kind !== "practice" && state.kind !== "daily" && state.kind !== "weak" && reachedEnd) nextPrompt();
 }
 function reset() {
   if (state.kind === "practice") renderPractice(); else if (state.kind === "weak") renderWeakPractice(); else if (state.kind === "daily") renderDaily(); else if (state.kind === "custom") selectCustom(state.customText, state.duration, state.customLabel); else renderTimed();
@@ -1178,6 +1186,7 @@ if (refs.dailyButton) refs.dailyButton.addEventListener("click", selectDaily);
 if (refs.weakPracticeButton) refs.weakPracticeButton.addEventListener("click", () => { renderWeakPractice(); requestAnimationFrame(() => refs.input.focus()); });
 refs.testTypes.forEach(tab => tab.addEventListener("click", () => selectTimed(tab.dataset.test, state.duration)));
 refs.input.addEventListener("input", onTyping);
+refs.input.addEventListener("compositionend", onTyping);
 refs.input.addEventListener("keydown", event => {
   if (event.key === "Enter" && state.finished) {
     event.preventDefault();
@@ -1223,7 +1232,7 @@ window.addEventListener("storage", event => {
   window.dispatchEvent(new Event("typebloom:progress-updated"));
 });
 window.TypeBloomApp = {
-  getData: () => saved, refreshSaved,
+  getData: () => saved, refreshSaved, characterCount: value => typingCharacters(value).length,
   setGoals: goals => mutateSaved(data => { data.goals = goals; }),
   startCustom: (text, duration, label) => selectCustom(text, duration, label)
 };
