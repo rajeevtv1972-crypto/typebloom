@@ -872,7 +872,7 @@ function refreshStats() {
   const value = isCpm ? stats.cpm : stats.wpm;
   const unit = isCpm ? "CPM" : "WPM";
   refs.primary.innerHTML = value + " <small>" + unit + "</small>";
-  refs.accuracy.innerHTML = stats.accuracy + "<small>%</small>";
+  refs.accuracy.innerHTML = state.kind === "daily" && !refs.input.value.trim() ? "—" : stats.accuracy + "<small>%</small>";
   if (state.kind === "practice" || state.kind === "weak") {
     const progress = Math.min(100, Math.round((typingCharacters(refs.input.value).length / typingCharacters(currentText()).length) * 100));
     refs.time.textContent = formatTime(stats.elapsed);
@@ -1091,7 +1091,30 @@ function completePracticeResult() {
   refs.celebration.hidden = false; refreshStats(); setBest(); renderErrorAnalysis(); updateNav();
   requestAnimationFrame(() => refs.next.focus());
 }
-function finishDaily() { finishWithSaved(finishDailyResult); }
+function finishDaily() {
+  if (state.finished || finishPending) return;
+  if (refs.input.value.trim()) {
+    finishWithSaved(finishDailyResult);
+    return;
+  }
+
+  // An empty final answer is not a scored session. Do not write progress.
+  stopTimer();
+  state.finished = true;
+  state.elapsed = state.duration * 60;
+  refs.input.disabled = true;
+  const newDay = state.dailyChallenge.date !== dailyDateKey();
+  refs.celebrationEyebrow.textContent = "Daily challenge";
+  refs.celebrationTitle.textContent = "No score this time";
+  refs.celebrationCopy.textContent = newDay
+    ? "No text was submitted. Today's challenge is ready."
+    : "No text was submitted. Press Enter to try again.";
+  refs.next.textContent = newDay ? "Start today's challenge →" : "Try again →";
+  refs.celebration.hidden = false;
+  renderPrompt();
+  refreshStats();
+  requestAnimationFrame(() => refs.next.focus());
+}
 function finishDailyResult() {
   const baseline = getSessionSummary();
   const previousDailyBest = getDailyStats().bestWpm;
