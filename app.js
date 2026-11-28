@@ -234,9 +234,8 @@ function getDailyStats() {
   }).filter(Boolean).length;
   return { todayDone, streak, bestWpm, bestAccuracy, dayCells, wins30 };
 }
-function recordDailyResult(stats) {
+function recordDailyResult(stats, date) {
   const history = getDailyHistory();
-  const date = dailyDateKey();
   const previous = history[date] || { attempts: 0, completed: false, bestWpm: 0, bestAccuracy: 0 };
   const successful = stats.accuracy >= 95;
   previous.attempts += 1;
@@ -946,7 +945,9 @@ function setBest() {
   refs.best.innerHTML = result ? result.value + " <small>" + unit + "</small>" : "—";
 }
 function stopTimer() { clearInterval(state.timer); state.timer = null; }
+let dailyRolloverTimer;
 function cleanChallenge() {
+  clearTimeout(dailyRolloverTimer);
   attemptVersion += 1; finishPending = false;
   stopTimer(); state.startedAt = null; state.elapsed = 0; state.finished = false; state.totalTyped = 0; state.totalCorrect = 0; state.totalErrors = 0; state.errorMap = {}; state.lineStarts = [0]; state.lineHeight = 0;
   refs.input.value = ""; refs.input.disabled = false; refs.input.placeholder = "Click here and begin typing...";
@@ -966,7 +967,17 @@ function renderDaily() {
   refs.inputHelp.textContent = "Today's passage changes at midnight. You have 60 seconds and need 95%+ accuracy to complete the challenge.";
   refs.primaryName.textContent = "Speed"; refs.timeName.textContent = "Time left";
   renderPrompt(true); refreshStats(); setBest(); updateNav();
-  renderDailySummary();
+  const midnight = new Date();
+  midnight.setHours(24, 0, 0, 0);
+  dailyRolloverTimer = setTimeout(refreshIdleDaily, Math.max(1, midnight.getTime() - Date.now()));
+}
+function refreshIdleDaily() {
+  if (state.kind === "daily" && !state.startedAt && !state.finished && !finishPending &&
+      state.dailyChallenge.date !== dailyDateKey()) {
+    renderDaily();
+    return true;
+  }
+  return false;
 }
 function selectDaily() {
   renderDaily();
@@ -1087,15 +1098,18 @@ function finishDailyResult() {
   collectCurrentErrors();
   state.finished = true; state.elapsed = Math.max(1, Math.min(60, Math.max((Date.now() - state.startedAt) / 1000, typingCharacters(refs.input.value).length / 15))); stopTimer(); refs.input.disabled = true;
   const stats = statValues();
-  const successful = recordDailyResult(stats);
+  const passageDate = state.dailyChallenge.date;
+  const newDay = passageDate !== dailyDateKey();
+  const successful = recordDailyResult(stats, passageDate);
   const globalStats = getDailyStats();
   saved.recent = { kind: "daily", value: stats.wpm, accuracy: stats.accuracy, unit: "WPM", errors: getErrorEntries().slice(0, 5), at: Date.now() };
   refs.celebrationEyebrow.textContent = successful ? "Daily challenge complete" : "Daily challenge";
   refs.celebrationTitle.textContent = successful ? "You kept the bloom alive! 🌸" : "So close — accuracy comes first.";
+  const resultNote = newDay ? "This attempt counted toward the " + passageDate + " passage. Today's challenge is ready." : "Press Enter to try again.";
   refs.celebrationCopy.textContent = successful
-    ? stats.wpm + " WPM at " + stats.accuracy + "% accuracy. " + globalStats.streak + "-day streak · best " + globalStats.bestWpm + " WPM. Press Enter to try again."
-    : stats.wpm + " WPM at " + stats.accuracy + "% accuracy. Reach 95%+ accuracy to complete today's challenge. Press Enter to try again.";
-  refs.next.textContent = successful ? "Try again →" : "Try again →";
+    ? stats.wpm + " WPM at " + stats.accuracy + "% accuracy. " + globalStats.streak + "-day streak · best " + globalStats.bestWpm + " WPM. " + resultNote
+    : stats.wpm + " WPM at " + stats.accuracy + "% accuracy. Reach 95%+ accuracy to complete a daily challenge. " + (newDay ? "Today's challenge is ready." : resultNote);
+  refs.next.textContent = newDay ? "Start today's challenge →" : "Try again →";
   recordSession(stats, {kind: "daily", label: "Daily Challenge"});
   showResultDetails(stats, baseline, {label: "Daily Challenge"}, stats.wpm > previousDailyBest, stats.wpm, "WPM");
   refs.celebration.hidden = false; refreshStats(); setBest(); renderErrorAnalysis(); renderDailySummary();
@@ -1129,7 +1143,12 @@ function nextPrompt() {
 }
 function onTyping(event) {
   if (event?.isComposing || state.finished || finishPending) return;
-  if (refs.input.value.length && !state.startedAt) startTimer();
+  if (refs.input.value.length && !state.startedAt) {
+    const entered = refs.input.value;
+    // Some mobile input methods omit beforeinput. Keep the first entry.
+    if (refreshIdleDaily()) refs.input.value = entered;
+    startTimer();
+  }
   if (state.kind !== "practice" && state.kind !== "weak" && state.startedAt && statValues().elapsed >= state.duration * 60) { if (state.kind === "daily") finishDaily(); else finishTimed(); return; }
   renderPrompt(); refreshStats();
   const reachedEnd = typingCharacters(refs.input.value).length >= typingCharacters(currentText()).length;
@@ -1185,6 +1204,10 @@ refs.modeTabs.forEach(tab => tab.addEventListener("click", () => selectPractice(
 if (refs.dailyButton) refs.dailyButton.addEventListener("click", selectDaily);
 if (refs.weakPracticeButton) refs.weakPracticeButton.addEventListener("click", () => { renderWeakPractice(); requestAnimationFrame(() => refs.input.focus()); });
 refs.testTypes.forEach(tab => tab.addEventListener("click", () => selectTimed(tab.dataset.test, state.duration)));
+refs.input.addEventListener("focus", refreshIdleDaily);
+refs.input.addEventListener("beforeinput", event => { if (!event.isComposing) refreshIdleDaily(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshIdleDaily(); });
+window.addEventListener("pageshow", refreshIdleDaily);
 refs.input.addEventListener("input", onTyping);
 refs.input.addEventListener("compositionend", onTyping);
 refs.input.addEventListener("keydown", event => {
