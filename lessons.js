@@ -44,6 +44,10 @@
   };
   const rows = ["1234567890", "qwertyuiop", "asdfghjkl;", "zxcvbnm,./"];
   function renderKeyboard(targetChar) {
+    const shifted = Object.fromEntries(Array.from('!@#$%^&*():<>?', (character, index) =>
+      [character, '1234567890;,./'[index]]));
+    const baseKey = shifted[targetChar] || targetChar.toLowerCase();
+    const usesShift = baseKey !== targetChar;
     const host = $("lessonKeyboard");
     host.replaceChildren();
     rows.forEach((rowText) => {
@@ -52,9 +56,9 @@
       Array.from(rowText).forEach((character) => {
         const key = document.createElement("span");
         key.className = "lesson-key finger-" + (fingerFor[character] || "left-index") +
-          (character.toLowerCase() === targetChar.toLowerCase() ? " target" : "");
+          (character === baseKey ? " target" : "");
         key.textContent = character;
-        if (character.toLowerCase() === targetChar.toLowerCase()) key.setAttribute("aria-current", "true");
+        if (character === baseKey) key.setAttribute("aria-current", "true");
         row.append(key);
       });
       host.append(row);
@@ -64,6 +68,13 @@
     spaceKey.textContent = "space";
     if (targetChar === " ") spaceKey.setAttribute("aria-current", "true");
     host.append(spaceKey);
+    if (usesShift && fingerFor[baseKey]) {
+      const hint = document.createElement("p");
+      const shiftSide = fingerFor[baseKey].startsWith("left-") ? "Right" : "Left";
+      hint.className = "lesson-key-hint";
+      hint.textContent = shiftSide + " Shift + " + baseKey.toUpperCase() + " → " + targetChar;
+      host.append(hint);
+    }
   }
   function renderList() {
     const data = store.read();
