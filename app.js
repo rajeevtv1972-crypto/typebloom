@@ -291,7 +291,8 @@ function collectCurrentErrors() {
   const target = currentText();
   const typed = typingCharacters(refs.input.value);
   const goal = typingCharacters(target);
-  const limit = Math.max(typed.length, goal.length);
+  // Unattempted text is not a mistake when a timed test ends.
+  const limit = typed.length;
   for (let index = 0; index < limit; index += 1) {
     if (typed[index] === goal[index]) continue;
     const label = mistakeLabel(goal[index], typed[index]);
