@@ -20,6 +20,9 @@
   
   <link rel="preload" href="styles.css?v=20261106-feature-pack-3" as="style" fetchpriority="high">
     <link rel="stylesheet" href="styles.css?v=20261106-feature-pack-3" fetchpriority="high">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("typebloom-theme") === "dark" ? "dark" : "light" } catch {}</script>
+  <link rel="stylesheet" href="/bloom.css">
+  <script defer src="/bloom.js"></script>
 </head>
 <body class="info-page">
   <header>
@@ -34,7 +37,7 @@
     <a href="/lessons" aria-current="page">Lessons</a>
     <a href="/about">About</a>
     <a href="/contact">Contact</a>
-  </nav>
+  <button class="home-button" type="button" data-bloom-theme>Dark theme</button></nav>
   <main class="lessons-main">
     <article class="card lessons-card">
       <p class="eyebrow">Guided practice · 9 short lessons</p>

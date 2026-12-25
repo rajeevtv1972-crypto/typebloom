@@ -78,7 +78,10 @@
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3756147512527882"
      crossorigin="anonymous"></script>
   
-  </head>
+  <script>try { document.documentElement.dataset.theme = localStorage.getItem("typebloom-theme") === "dark" ? "dark" : "light" } catch {}</script>
+  <link rel="stylesheet" href="/bloom.css">
+  <script defer src="/bloom.js"></script>
+</head>
   <body id="top" class="landing-only">
     <a class="skip-link" href="#landingPage">Skip to main content</a>
     <div class="glow glow-a"></div>
@@ -101,7 +104,7 @@
         <div class="landing-copy">
           <p class="eyebrow">🌱 A calmer way to get faster</p>
           <h1 id="landingTitle">Turn your typing<br /><em>into a skill.</em></h1>
-          <p class="landing-lede">Practice with focused challenges, measure your speed in real time, and build a typing rhythm that gets better one session at a time.</p>
+          <p class="landing-lede">Try a 15-second speed check, then practise the keys you miss. Follow 60 levels or bring your own passage.</p>
 
           <div class="landing-actions">
             <a id="beginButton" class="begin-button" href="/typing">Start Typing <span aria-hidden="true">→</span></a>
@@ -130,7 +133,7 @@
           <div class="sun-disc"></div><div class="leaf leaf-one"></div><div class="leaf leaf-two"></div>
           <div class="hero-floating-card card-speed"><span>⚡</span><b id="heroLiveWpm">72</b><small>WPM target</small></div>
           <div class="hero-floating-card card-accuracy"><span>◎</span><b>97%</b><small>accuracy goal</small></div>
-          <div class="hero-keyboard"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><b></b></div>
+          <div class="hero-keyboard" aria-hidden="true"><span style="--delay:300ms">Q</span><span style="--delay:345ms">W</span><span style="--delay:390ms">E</span><span style="--delay:435ms">R</span><span style="--delay:480ms">T</span><span style="--delay:525ms">Y</span><span style="--delay:570ms">U</span><span style="--delay:615ms">I</span><span style="--delay:660ms">O</span><span style="--delay:705ms">P</span><span style="--delay:750ms">A</span><span style="--delay:795ms">S</span><span style="--delay:840ms">D</span><span style="--delay:885ms">F</span><span style="--delay:930ms">G</span><span style="--delay:975ms">H</span><span style="--delay:1020ms">J</span><span style="--delay:1065ms">K</span><span style="--delay:1110ms">L</span><span style="--delay:1155ms">;</span><b></b></div>
           <div class="hero-note note-one">beginner → advanced</div><div class="hero-note note-two">practice • test • improve</div>
         </div>
       </div>
@@ -461,9 +464,7 @@
     if(input.value.length&&!startedAt)startDemo();
     updateDemo();
   });
-  input.addEventListener("keydown",function(e){
-    if(e.key==="Tab")e.preventDefault();
-  });
+
   resetEl.addEventListener("click",resetDemo);
   choosePrompt();updateDemo();
 
@@ -473,3 +474,4 @@
 </script>
   </body>
 </html>
+

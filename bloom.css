@@ -1,0 +1,90 @@
+:root {
+  --bg:#e9f0ef; --ink:#193537; --muted:#486365; --mint-deep:#106554;
+  --line:#c3d5d3; --correct:#126647; --incorrect:#ae2840;
+  --hi:#ffffff; --low:#bdcece; --action:#106c5b; --on-action:white;
+}
+:root[data-theme=dark] {
+  --bg:#202d33; --ink:#effbfa; --muted:#b2cacb; --mint-deep:#8de7ce;
+  --line:#42565d; --hi:#304149; --low:#111b20; --action:#86dfc5; --on-action:#103931;
+}
+:root,:root[data-theme=dark] {
+  --surface:var(--bg); --surface-solid:var(--bg); --soft:var(--bg);
+  --shadow:9px 10px 21px var(--low),-9px -10px 21px var(--hi);
+  --soft-shadow:4px 5px 9px var(--low),-4px -5px 9px var(--hi);
+  --well:inset 3px 4px 8px var(--low),inset -3px -4px 8px var(--hi);
+}
+html body,body.info-page,.info-page header,.info-page nav,body .topbar {
+  background:var(--bg); color:var(--ink); backdrop-filter:none;
+}
+.glow {display:none}
+body :is(.sidebar,.typing-card,.speed-demo-card,.snapshot-card,.daily-home-card,.lesson-promo-card,
+.custom-practice-promo,.publisher-content,.progression-card,.landing-features article,.custom-text-studio,
+.stat,.info-dialog,.progress-dialog,.result-card,.hero-keyboard),body.info-page .card {
+  border:1px solid transparent; background:var(--bg); box-shadow:var(--shadow); backdrop-filter:none;
+}
+body :is(.hero-stat,.hero-note,.hero-floating-card,.theme-toggle,.home-button,.outline-button,.reset-button,
+.lesson-choice,.progress-kpi,.progress-feature-card,.progress-chart-card,.duration-button,.level-button,
+.mode-tab,.test-type,.demo-reset,.progress-range,.guide-links a),body .hero-keyboard span {
+  background:var(--bg); color:var(--ink); border-color:transparent; box-shadow:var(--soft-shadow);
+}
+body :is(.hero-garden,.prompt-box,.demo-prompt,.lesson-prompt,.lesson-trainer,.learning-formula),
+body :is(textarea,input,select):not([type=hidden]),.info-page nav [aria-current] {
+  background:var(--bg); color:var(--ink); box-shadow:var(--well); border-color:var(--line);
+}
+body :is(.mode-tab,.test-type,.level-button,.duration-button,.progress-range).active,
+body .lesson-choice[aria-current=true],body button:active {
+  background:var(--bg); color:var(--mint-deep); box-shadow:var(--well); border-color:var(--mint-deep);
+}
+body :is(.begin-button,.custom-start-button,.next-button),.info-page a.begin-button {
+  background:var(--action); color:var(--on-action); box-shadow:var(--soft-shadow); border-color:transparent;
+}
+body .hero-keyboard {gap:clamp(4px,.55vw,9px);bottom:18%;transform:rotate(-5deg)}
+.hero-keyboard span {display:grid;place-items:center;font:700 clamp(10px,1vw,14px) monospace}
+.hero-keyboard b {grid-column:4/span 4}
+body .hero-keyboard span:nth-child(14),body .hero-keyboard span:nth-child(17) {color:var(--on-action);background:var(--action)}
+.guide-links {display:flex;gap:16px;flex-wrap:wrap;margin:12px 0 30px}
+.guide-links a {padding:10px 16px;border-radius:14px;text-decoration:none}
+.info-page main {overflow-wrap:anywhere}
+.info-page h2 {scroll-margin-top:100px}
+body :focus-visible {outline:3px solid var(--mint-deep)!important;outline-offset:3px}
+.bloom-glass {position:fixed;inset:0;pointer-events:none;z-index:2147483647;perspective:800px}
+.bloom-glass i {position:absolute;inset:0;background:linear-gradient(120deg,#ffffff99,#84dec638 52%,#ffffffcc)}
+@media(prefers-reduced-motion:no-preference){
+  body :is(button,a,.hero-stat,.snapshot-card,.progression-card) {
+    transition:transform .22s ease,box-shadow .22s ease,color .18s,background-color .18s;
+  }
+  body :is(button:enabled,a):active {transform:scale(.97)}
+  .landing-copy,.app-shell,.info-page main {animation:bloom-in .38s ease-out}
+  .hero-keyboard span {animation:keystroke .32s ease-in-out var(--delay)}
+  @media(hover:hover){
+    body :is(.hero-stat,.snapshot-card,.progression-card,button:enabled,.home-button,.guide-links a):hover {transform:translateY(-2px)}
+  }
+}
+@keyframes bloom-in {from{opacity:0;transform:translateY(9px)}}
+@keyframes keystroke {50%{transform:translateY(3px);box-shadow:var(--well)}}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+body .hero-garden {min-height:360px}
+body .hero-garden .card-accuracy {top:28px}
+body .hero-garden .hero-note {top:auto;bottom:14px;font-size:.65rem}
+body .hero-garden .note-one {left:5%}
+body .hero-garden .note-two {right:5%}
+@media(max-width:760px){
+  body .topbar {flex-wrap:wrap;justify-content:center;gap:14px;height:auto}
+  body .top-actions {flex-wrap:wrap;justify-content:center;max-width:100%}
+  body .hero-garden {min-height:280px}
+  body .hero-garden .hero-note {font-size:9px;padding:6px}
+  body .hero-keyboard {bottom:22%}
+}
+@media(max-width:420px){
+  body .hero-garden .hero-note {font-size:8px}
+  body .hero-garden .hero-floating-card {padding:7px;top:18px}
+}
+@media(max-width:520px){
+  .lesson-layout,.lesson-layout > *,.lesson-keyboard,.lesson-key-row,.lesson-key {min-width:0}
+  body .lesson-trainer {padding:12px}
+  .lesson-key-row {gap:3px}
+  body .lesson-key {font-size:10px}
+  body .lesson-input {max-width:100%}
+}
