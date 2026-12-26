@@ -25,10 +25,11 @@
   
       
   <script>try { document.documentElement.dataset.theme = localStorage.getItem("typebloom-theme") === "dark" ? "dark" : "light" } catch {}</script>
-  <link rel="stylesheet" href="/bloom.css">
-  <script defer src="/bloom.js"></script>
+  <link rel="stylesheet" href="/bloom.css?v=studio-2">
+  <script defer src="/bloom.js?v=studio-2"></script>
 </head>
   <body class="app-page">
+    <a class="skip-link" href="#challengeTitle">Skip to typing challenge</a>
     <div class="glow glow-a"></div>
     <div class="glow glow-b"></div>
     <header class="topbar">
@@ -46,11 +47,13 @@
     </header>
     <main id="appPage" class="app-shell">
       <aside class="sidebar" aria-label="Typing test navigation">
+        <button id="practiceOptionsToggle" class="practice-panel-toggle" type="button" aria-expanded="false" aria-controls="practiceOptions" hidden><span>Choose a challenge<small>Levels · timed tests · custom passage</small></span><span class="options-chevron" aria-hidden="true">⌄</span></button>
+        <div id="practiceOptions" class="practice-options">
         <div class="sidebar-heading"><p class="eyebrow">Your practice path</p><h1>Pick a little<br />challenge.</h1></div>
-        <div class="mode-tabs" role="tablist" aria-label="Difficulty">
-          <button class="mode-tab active" type="button" data-mode="beginner" role="tab" aria-selected="true"><i>🌱</i><span><b>Beginner</b><small>Start gently</small></span></button>
-          <button class="mode-tab" type="button" data-mode="intermediate" role="tab" aria-selected="false"><i>🌤</i><span><b>Intermediate</b><small>Find your flow</small></span></button>
-          <button class="mode-tab" type="button" data-mode="advanced" role="tab" aria-selected="false"><i>🚀</i><span><b>Advanced</b><small>Stretch your speed</small></span></button>
+        <div class="mode-tabs" role="group" aria-label="Practice difficulty">
+          <button class="mode-tab active" type="button" data-mode="beginner" aria-pressed="true"><i>🌱</i><span><b>Beginner</b><small>Start gently</small></span></button>
+          <button class="mode-tab" type="button" data-mode="intermediate" aria-pressed="false"><i>🌤</i><span><b>Intermediate</b><small>Find your flow</small></span></button>
+          <button class="mode-tab" type="button" data-mode="advanced" aria-pressed="false"><i>🚀</i><span><b>Advanced</b><small>Stretch your speed</small></span></button>
         </div>
 
         <section class="daily-mini" aria-labelledby="dailyHeading">
@@ -73,7 +76,7 @@
         <div id="levelGrid" class="level-grid" aria-label="Available practice levels"></div>
         <section class="test-studio" aria-labelledby="timedHeading">
           <div class="section-title compact"><p class="eyebrow" id="timedHeading">Timed tests</p><span>2–15 min</span></div>
-          <div class="test-type-buttons"><button class="test-type" type="button" data-test="speed"><i>⚡</i><span><b>Speed test</b><small>Track WPM</small></span></button><button class="test-type" type="button" data-test="cpm"><i>⌁</i><span><b>CPM test</b><small>Track characters</small></span></button></div>
+          <div class="test-type-buttons"><button class="test-type" type="button" aria-pressed="false" data-test="speed"><i>⚡</i><span><b>Speed test</b><small>Track WPM</small></span></button><button class="test-type" type="button" aria-pressed="false" data-test="cpm"><i>⌁</i><span><b>CPM test</b><small>Track characters</small></span></button></div>
           <div id="durationGrid" class="duration-grid" aria-label="Choose test duration"></div>
         </section>
         <section class="custom-text-studio" aria-labelledby="customTextHeading">
@@ -84,17 +87,19 @@
           <button id="startCustomButton" class="custom-start-button" type="button">Start custom practice →</button><p id="customTextStatus" class="feature-status" role="status" aria-live="polite"></p>
         </section>
         <div class="sidebar-footer"><span>🌼</span><p><strong id="totalCompleted">0</strong> of 60 little wins<br />collected so far.</p></div>
+      </div>
       </aside>
 
       <section class="workspace" aria-labelledby="challengeTitle">
         <div class="workspace-heading"><div><p class="eyebrow" id="challengeMeta">Beginner · Level 1</p><h2 id="challengeTitle">Warm up your fingers</h2></div><div class="bloom-pill"><span>🔥</span><b id="bloomCount">0</b><span>in bloom</span></div></div>
+        <section class="stats-row" aria-label="Live typing statistics"><article class="stat"><i class="mint">⚡</i><div><p id="primaryStatName">Speed</p><strong id="primaryStat">0 <small>WPM</small></strong></div></article><article class="stat"><i class="peach">◎</i><div><p>Accuracy</p><strong id="accuracyStat">100<small>%</small></strong></div></article><article class="stat"><i class="lavender">◷</i><div><p id="timeStatName">Time</p><strong id="timeStat">0:00</strong></div></article><article class="stat best-stat"><i class="yellow">★</i><div><p>Personal best</p><strong id="bestStat">—</strong></div></article></section>
         <section class="typing-card" aria-label="Current typing challenge">
           <div class="card-top"><span id="challengeChip" class="chip">Easy start</span><span id="tipText" class="tip">Relax your shoulders and look ahead.</span></div>
           <div class="prompt-box"><p id="typingPrompt" class="typing-prompt" aria-label="Text to type">slow hands make steady progress</p></div>
           <label class="sr-only" for="typingInput">Type the prompt</label><textarea id="typingInput" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="inputHelp" placeholder="Click here and begin typing..."></textarea><p id="inputHelp" class="input-help" role="status" aria-live="polite">Your timer begins with the first letter. No pressure.</p>
           <div class="card-bottom"><div class="progress-area"><div id="progressTrack" class="progress-track" role="progressbar" aria-label="Challenge progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progressFill"></div></div><span id="progressLabel">0% complete</span></div><button id="resetButton" class="reset-button" type="button">↻ Start over</button></div>
         </section>
-        <section class="stats-row" aria-label="Live typing statistics"><article class="stat"><i class="mint">⚡</i><div><p id="primaryStatName">Speed</p><strong id="primaryStat">0 <small>WPM</small></strong></div></article><article class="stat"><i class="peach">◎</i><div><p>Accuracy</p><strong id="accuracyStat">100<small>%</small></strong></div></article><article class="stat"><i class="lavender">◷</i><div><p id="timeStatName">Time</p><strong id="timeStat">0:00</strong></div></article><article class="stat best-stat"><i class="yellow">★</i><div><p>Personal best</p><strong id="bestStat">—</strong></div></article></section>
+
         <section id="celebration" class="celebration" aria-live="polite" hidden><i>✦</i><div><p class="eyebrow" id="celebrationEyebrow">Level complete</p><h3 id="celebrationTitle">That was lovely!</h3><p id="celebrationCopy"></p></div><button id="nextButton" class="next-button" type="button">Next level →</button></section>
 
           <div id="resultDetails" class="result-details" hidden>
@@ -242,7 +247,7 @@
       <div id="dialogBody" class="dialog-body"></div>
     </dialog>
     <script src="progress-store.js?v=1"></script>
-    <script src="app.js?v=20261217-typed-errors"></script>
+    <script src="app.js?v=studio-2"></script>
     <script src="features.js?v=20261127-typing-2"></script>
   </body>
 </html>

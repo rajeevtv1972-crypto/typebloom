@@ -21,8 +21,8 @@
   <link rel="preload" href="styles.css?v=20261106-feature-pack-3" as="style" fetchpriority="high">
     <link rel="stylesheet" href="styles.css?v=20261106-feature-pack-3" fetchpriority="high">
 <script>try { document.documentElement.dataset.theme = localStorage.getItem("typebloom-theme") === "dark" ? "dark" : "light" } catch {}</script>
-  <link rel="stylesheet" href="/bloom.css">
-  <script defer src="/bloom.js"></script>
+  <link rel="stylesheet" href="/bloom.css?v=studio-2">
+  <script defer src="/bloom.js?v=studio-2"></script>
 </head>
 <body class="info-page">
   <header>
@@ -44,10 +44,10 @@
       <h2>Build your keyboard foundation</h2>
       <p>Choose a lesson, read the finger-placement tip, then type the practice line. The keyboard highlights the next key. Your completed lesson list is stored locally in this browser; the text you type is not saved.</p>
       <div class="lesson-layout">
-        <aside id="lessonList" class="lesson-list" aria-label="Touch typing lesson list"></aside>
+        <div class="lesson-browser"><button id="lessonOptionsToggle" class="practice-panel-toggle" type="button" aria-expanded="false" aria-controls="lessonList" hidden><span>Choose a lesson<small>9 guided keyboard exercises</small></span><span class="options-chevron" aria-hidden="true">⌄</span></button><aside id="lessonList" class="lesson-list" aria-label="Touch typing lesson list"></aside></div>
         <section class="lesson-trainer" aria-labelledby="lessonTitle">
           <p class="eyebrow" id="lessonMeta">Lesson 1 of 9</p>
-          <h2 id="lessonTitle">Find the home row</h2>
+          <h2 id="lessonTitle" tabindex="-1">Find the home row</h2>
           <p id="lessonDescription"></p>
           <p id="lessonInstruction" class="lesson-instruction"></p>
           <div id="lessonKeyboard" class="lesson-keyboard" aria-label="Visual keyboard showing the next key"></div>

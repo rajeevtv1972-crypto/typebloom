@@ -88,3 +88,140 @@ body .hero-garden .note-two {right:5%}
   body .lesson-key {font-size:10px}
   body .lesson-input {max-width:100%}
 }
+
+/* Studio 2 — tactile, contrast-safe soft UI, focused on the active challenge.
+   The HUD scales with its container; reduced-motion users retain static states. */
+:root {
+  --bg:#e7eeec; --surface-panel:#edf4f2; --line:#c0d1cf;
+  --low:#c2d2d0; --hi:#faffff; --ink:#163637; --muted:#405e5f;
+  --action:#126b58; --mint-deep:#126b58; --well:inset 3px 4px 9px #becfcc,inset -3px -4px 9px #fbffff;
+}
+:root[data-theme=dark] {
+  --bg:#202d35; --surface-panel:#26373f; --line:#475b65;
+  --ink:#effbfa; --muted:#bfd1d0; --low:#142027; --hi:#33454e;
+  --mint-deep:#95e9cf; --action:#95e9cf; --correct:#a0ecc5; --incorrect:#ffabb1;
+  --well:inset 3px 4px 9px #111d23,inset -3px -4px 9px #30424b;
+}
+:root,:root[data-theme=dark] {
+  --shadow:7px 9px 18px var(--low),-6px -7px 16px var(--hi);
+  --soft-shadow:3px 4px 8px var(--low),-3px -4px 7px var(--hi);
+}
+body .landing-hero {min-height:min(610px,calc(100svh - 100px));border-radius:30px;padding-block:clamp(36px,5vw,66px)}
+body .hero-garden {background:var(--surface-panel);border-radius:28px;border-color:var(--line)}
+body .hero-keyboard {background:var(--surface-panel);transform:rotate(-3deg)}
+body .hero-keyboard span {border:1px solid var(--line);box-shadow:0 3px 0 var(--low),0 4px 7px var(--low)}
+body .hero-stat,body .stat {border:1px solid var(--line);background:var(--surface-panel)}
+body .hero-stat {padding:12px}
+body .hero-stat strong,body .stat strong {font-variant-numeric:tabular-nums;font-size:1.2rem}
+body .home-button,body .theme-toggle,body .outline-button,body .reset-button,body .daily-button,
+body .mode-tab,body .test-type,body .practice-panel-toggle,body .lesson-choice,body .demo-reset {min-height:44px}
+body .daily-button,body .weak-practice-button,body .share-result-button {background:var(--action);color:var(--on-action)}
+body .daily-mini {background:var(--surface-panel);border:1px solid var(--line);box-shadow:var(--soft-shadow)}
+body .sidebar {background:var(--surface-panel);box-shadow:none;min-width:0;border-color:var(--line)}
+body .app-shell {overflow:visible;border-radius:28px;background:var(--bg);backdrop-filter:none}
+body .sidebar {border-start-start-radius:inherit;border-end-start-radius:inherit}
+body .workspace {padding:clamp(25px,4vw,48px) clamp(20px,4.5vw,56px)}
+body .workspace-heading {margin-bottom:16px}
+body .stats-row {margin:0 0 20px;gap:13px}
+body .stat {padding:13px;min-height:72px}
+body .stat p {font-size:.67rem}
+body .stat strong {font-size:clamp(1rem,1.75vw,1.35rem)}
+body .best-stat {display:flex}
+body .typing-card {border:1px solid var(--line);background:var(--surface-panel);padding:clamp(18px,3vw,34px)}
+body .prompt-box {border-radius:15px;padding-inline:12px;margin-top:14px;margin-bottom:13px;border:1px solid var(--line);box-shadow:var(--well)}
+body .typing-prompt .current {background:var(--action);color:var(--on-action);border-bottom:2px solid var(--on-action)}
+body #typingInput {font-size:max(16px,1rem);box-shadow:var(--well)}
+body #typingInput:focus {background:var(--bg)}
+body .progress-track {height:10px;background:var(--line);box-shadow:var(--well)}
+body .progress-track div {background:var(--action)}
+body .reset-button {padding:9px 12px;border-radius:11px;background:var(--surface-panel)}
+body .progression-card {border:1px solid var(--line);background:var(--surface-panel)}
+body .progression-card::before {content:"";display:block;width:36px;height:4px;border-radius:6px;background:var(--action);margin-bottom:14px}
+body .intermediate-card::before {background:var(--peach)}
+body .advanced-card::before {background:var(--lavender)}
+body .lesson-choice[aria-current=step] {border-color:var(--mint-deep);box-shadow:var(--well)}
+body .lesson-choice.completed .lesson-num {color:var(--on-action);background:var(--action)}
+body .lesson-key {box-shadow:0 2px 0 var(--low)}
+body .lesson-key.target {background:var(--surface-panel);box-shadow:var(--well)}
+body .info-page .card {color:var(--ink)}
+.info-page {--text-main:var(--ink);--text-muted:var(--muted);--accent-color:var(--mint-deep)}
+body.info-page header {background:var(--surface-panel);border-bottom:1px solid var(--line);padding-block:clamp(38px,6vw,68px)}
+body.info-page nav {padding:12px 14px;box-shadow:0 4px 12px var(--low)}
+body.info-page nav a {min-height:44px;display:inline-flex;align-items:center;text-align:center}
+body.info-page .card {border:1px solid var(--line);background:var(--surface-panel)}
+body.info-page h2,body.info-page h3 {color:var(--ink)}
+body.info-page p,body.info-page li {color:var(--muted)}
+body.info-page footer {background:var(--bg);color:var(--muted)}
+body .progress-dialog {border:1px solid var(--line);background:var(--surface-panel);max-height:calc(100dvh - 24px)}
+body .progress-dialog-body {overscroll-behavior:contain}
+body .bloom-glass i {background:linear-gradient(120deg,color-mix(in srgb,var(--hi) 70%,transparent),color-mix(in srgb,var(--action) 35%,transparent) 52%,color-mix(in srgb,var(--hi) 55%,transparent))}
+.practice-options {display:flex;flex-direction:column;min-width:0;height:100%}
+.practice-panel-toggle[hidden],.practice-options[hidden],.mode-glider[hidden] {display:none!important}
+.practice-panel-toggle {display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 14px;text-align:left;border:1px solid var(--line);border-radius:14px;box-shadow:var(--soft-shadow);background:var(--bg);color:var(--ink);font-weight:800}
+.practice-panel-toggle small {display:block;color:var(--muted);font-size:.72rem;font-weight:600;margin-top:3px}
+.options-chevron {font-size:1.35rem;line-height:1;transition:transform .2s ease}
+.practice-panel-toggle[aria-expanded=true] .options-chevron {transform:rotate(180deg)}
+body .mode-tabs {position:relative;isolation:isolate;padding:5px;background:var(--bg);border-radius:17px;box-shadow:var(--well)}
+body .mode-tabs .mode-tab {position:relative;z-index:1;box-shadow:none;border:1px solid transparent;background:transparent;color:var(--ink)}
+.mode-glider {position:absolute;z-index:0;top:0;left:0;pointer-events:none;border-radius:13px;border:1px solid var(--mint-deep);background:color-mix(in srgb,var(--action) 13%,var(--surface-panel));box-shadow:var(--soft-shadow)}
+.glider-ready .mode-glider {transition:transform .24s cubic-bezier(.2,.76,.3,1),width .24s,height .24s}
+body .mode-tabs:not(.glider-ready) .mode-tab.active {box-shadow:var(--well);border-color:var(--mint-deep)}
+body .mode-tabs .mode-tab.active {color:var(--mint-deep);box-shadow:none}
+body .duration-button {min-height:39px}
+body .level-button {min-height:40px}
+:root[data-theme=dark] .intermediate-card>span {color:#ffd2bc}
+:root[data-theme=dark] .advanced-card>span {color:#ded0ff}
+@media(max-width:900px) {
+  body .landing-hero {min-height:0}
+  body .info-page nav {position:relative}
+}
+@media(max-width:720px) {
+  body .topbar {justify-content:space-between;gap:10px;padding-top:max(15px,env(safe-area-inset-top))}
+  body .top-actions {gap:7px;justify-content:flex-end}
+  body .topbar .brand {font-size:1.15rem}
+  body .topbar .home-button {padding:8px 10px}
+  body .landing-hero {padding:23px 17px;gap:26px;border-radius:22px}
+  body .hero-garden {min-height:245px}
+  body .hero-stats {grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  body .hero-stat {padding:8px;gap:6px;flex-direction:column;align-items:flex-start}
+  body .hero-stat:nth-child(3) {grid-column:auto}
+  body .hero-stat small {font-size:.65rem}
+  body .app-shell {border-radius:20px;min-height:0}
+  body .sidebar {padding:13px;border-radius:20px 20px 0 0}
+  #practiceOptions:not([hidden]) {padding:18px 1px 8px}
+  body .mode-tab {flex-direction:column;gap:4px;justify-content:center;padding:8px 3px}
+  body .mode-tab span {display:block;text-align:center}
+  body .mode-tab b {font-size:clamp(.65rem,2.5vw,.78rem)}
+  body .mode-tab small {display:none}
+  body .level-grid {grid-template-columns:repeat(5,minmax(0,1fr))}
+  body .duration-grid {grid-template-columns:repeat(7,minmax(0,1fr))}
+  body .workspace {padding:20px 13px}
+  body .stats-row {gap:8px;margin-bottom:14px}
+  body .stat {min-height:56px;padding:9px 8px;gap:7px}
+  body .stat i {width:24px;height:24px}
+  body .typing-card {padding:14px}
+  body .prompt-box {padding-inline:8px;--prompt-line:1.9rem}
+  body .card-bottom {margin-top:13px}
+  body .typing-card .tip {font-size:.7rem}
+}
+@media(max-width:400px) {
+  body .topbar {justify-content:center}
+  body .top-actions {justify-content:center}
+  body .app-shell .workspace-heading h2 {font-size:1.35rem}
+  body .hero-stat small {font-size:.58rem}
+}
+@media(prefers-reduced-motion:reduce) {
+  .mode-glider,.options-chevron {transition:none!important}
+}
+body .mode-tabs .mode-tab[data-mode=beginner] i {background:var(--mint-pale)}
+body .mode-tabs .mode-tab[data-mode=intermediate] i {background:var(--peach-pale)}
+body .mode-tabs .mode-tab[data-mode=advanced] i {background:var(--lavender-pale)}
+.lesson-browser {min-width:0}
+.lesson-list[hidden] {display:none!important}
+.lesson-browser .practice-panel-toggle {margin-bottom:12px}
+@media(max-width:760px) {
+  body .lesson-layout {gap:12px}
+  body .lessons-card {padding:20px 15px}
+  body .lesson-trainer {padding:15px 10px}
+  body #lessonTitle {scroll-margin-top:15px}
+}

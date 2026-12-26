@@ -903,6 +903,7 @@ function renderLevels() {
     button.disabled = !unlocked;
     button.className = "level-button" + (state.level === number && state.kind === "practice" ? " active" : "") + (complete[state.mode + "-" + number] ? " completed" : "") + (!unlocked ? " locked" : "");
     button.textContent = number;
+    button.setAttribute("aria-pressed", String(state.level === number && state.kind === "practice"));
     button.setAttribute("aria-label", unlocked ? "Open " + modeInfo[state.mode].label + " level " + number : "Finish level " + (number - 1) + " to unlock level " + number);
     if (unlocked) button.addEventListener("click", () => selectPractice(state.mode, number));
     refs.levelGrid.append(button);
@@ -922,6 +923,7 @@ function renderDurations() {
     button.textContent = minutes;
     button.title = minutes + " minutes";
     button.setAttribute("aria-label", minutes + " minute timed test");
+    button.setAttribute("aria-pressed", String(state.kind !== "practice" && state.duration === minutes));
     button.addEventListener("click", () => selectTimed(state.testType, minutes));
     refs.durationGrid.append(button);
   }
@@ -929,9 +931,12 @@ function renderDurations() {
 function updateNav() {
   refs.modeTabs.forEach(tab => {
     const active = state.kind === "practice" && tab.dataset.mode === state.mode;
-    tab.classList.toggle("active", active); tab.setAttribute("aria-selected", String(active));
+    tab.classList.toggle("active", active); tab.setAttribute("aria-pressed", String(active));
   });
-  refs.testTypes.forEach(tab => tab.classList.toggle("active", state.kind !== "practice" && state.kind !== "daily" && tab.dataset.test === state.testType));
+  refs.testTypes.forEach(tab => {
+    const active = state.kind !== "practice" && state.kind !== "daily" && tab.dataset.test === state.testType;
+    tab.classList.toggle("active", active); tab.setAttribute("aria-pressed", String(active));
+  });
   renderLevels(); renderDurations(); renderDailySummary();
 }
 function setBest() {
@@ -980,9 +985,9 @@ function refreshIdleDaily() {
   }
   return false;
 }
-function selectDaily() {
+function selectDaily(focus = true) {
   renderDaily();
-  requestAnimationFrame(() => refs.input.focus());
+  if (focus) requestAnimationFrame(() => refs.input.focus());
 }
 function renderWeakPractice() {
   state.kind = "weak";
@@ -1019,12 +1024,12 @@ function renderTimed() {
   refs.primaryName.textContent = cpm ? "Characters" : "Speed"; refs.timeName.textContent = "Time left";
   renderPrompt(true); refreshStats(); setBest(); updateNav();
 }
-function selectPractice(mode, level, remember = true) {
+function selectPractice(mode, level, remember = true, focus = true) {
   refreshSaved();
   if (!isLevelUnlocked(mode, level)) return;
   state.kind = "practice"; state.mode = mode; state.level = level; renderPractice();
   if (remember) void mutateSaved(data => { data.lastMode = mode; data.lastLevel = level; });
-  requestAnimationFrame(() => refs.input.focus());
+  if (focus) requestAnimationFrame(() => refs.input.focus());
 }
 function selectTimed(type, duration) {
   state.kind = type; state.testType = type; state.duration = duration || state.duration; renderTimed();
@@ -1267,8 +1272,9 @@ if (refs.infoDialog) refs.infoDialog.addEventListener("click", event => { if (ev
 if (refs.infoDialog) refs.infoDialog.addEventListener("cancel", closeInfoPanel);
 window.addEventListener("resize", () => { if (!state.finished) renderPrompt(true); });
 const savedLevel = Math.min(20, Math.max(1, state.level));
-if (new URLSearchParams(window.location.search).get("daily") === "1") selectDaily();
-else selectPractice(state.mode, isLevelUnlocked(state.mode, savedLevel) ? savedLevel : 1, false);
+const focusOnLoad = !matchMedia("(max-width: 720px), (pointer: coarse)").matches;
+if (new URLSearchParams(window.location.search).get("daily") === "1") selectDaily(focusOnLoad);
+else selectPractice(state.mode, isLevelUnlocked(state.mode, savedLevel) ? savedLevel : 1, false, focusOnLoad);
 if (refs.copyrightYear) refs.copyrightYear.textContent = String(new Date().getFullYear());
 window.addEventListener("storage", event => {
   if (event.key !== progressStore.key && event.key !== null) return;
